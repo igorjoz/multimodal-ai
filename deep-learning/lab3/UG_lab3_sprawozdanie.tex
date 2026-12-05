@@ -1,0 +1,110 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[polish]{babel}
+\usepackage[margin=21mm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\graphicspath{{materialy_sprawozdania/}}
+
+\newcommand{\TorchAcc}{96,72}
+\newcommand{\TorchTime}{132,17}
+\newcommand{\TfAcc}{96,98}
+\newcommand{\TfTime}{122,26}
+\newcommand{\MnistWniosek}{W tym pomiarze model TensorFlow trenował się krócej i osiągnął dokładność wyższą o 0,26 pkt proc.}
+\newcommand{\MinTokens}{7}
+\newcommand{\MedianTokens}{176}
+\newcommand{\MaxTokens}{2494}
+\newcommand{\MaxWords}{200}
+\newcommand{\FitsLimit}{58,1}
+\newcommand{\ImdbAcc}{82,62}
+\newcommand{\ImdbLoss}{0,3882}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+
+\begin{document}
+\begin{center}
+{\large Uczenie głębokie\par}
+{\LARGE Laboratorium 3. Zastosowanie sieci RNN\par}
+\smallskip
+Igor Józefowicz 193257
+\end{center}
+
+\section{Rozpoznawanie cyfr MNIST}
+
+\textbf{Zadania 1a--1b.}
+Wczytałem 60\,000 obrazów treningowych i 10\,000 testowych. Każdy obraz
+podałem do sieci jako 28 wierszy po 28 pikseli. W obu bibliotekach
+użyłem warstwy RNN ze 150 jednostkami i warstwy wyjściowej z 10 jednostkami.
+
+\textbf{Zadania 1c--1d.}
+Oba modele trenowałem przez 10 epok na procesorze AMD Ryzen AI 7 445
+(4 wątki), z partiami po 64 obrazy i optymalizatorem Adam. Zmierzyłem czas
+treningu bez wczytywania danych i bez oceny na zbiorze testowym.
+
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+Biblioteka & Dokładność testowa & Czas treningu \\
+\midrule
+PyTorch & \TorchAcc\,\% & \TorchTime\,s \\
+TensorFlow & \TfAcc\,\% & \TfTime\,s \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\MnistWniosek
+
+\section{Analiza sentymentu recenzji IMDb}
+
+\textbf{Zadania 2a--2b.}
+Recenzje są zapisane jako ciągi indeksów. Etykieta 1 oznacza ocenę
+pozytywną, a 0 negatywną. Indeksy od 0 do 3 są zarezerwowane. To kolejno
+uzupełnienie zerami, początek recenzji, słowo spoza słownika i indeks
+nieużywany. Przy dekodowaniu zwykłych słów odejmowałem 3 od indeksu.
+
+\textbf{Zadania 2c--2d.}
+Na 50\,000 recenzji najkrótsza miała \MinTokens{}, mediana wyniosła
+\MedianTokens{}, a najdłuższa miała \MaxTokens{} tokenów. Ustawiłem limit
+na \MaxWords{} tokenów, zaokrąglając medianę w górę do pełnej setki.
+W tym limicie mieści się \FitsLimit\,\% recenzji. Przy limicie równym
+maksimum większość wejść zawierałaby dużo zer. Krótsze recenzje
+uzupełniłem z przodu, a z dłuższych zachowałem ostatnie \MaxWords{} tokenów.
+
+\textbf{Zadania 2e--2f.}
+Użyłem słownika o rozmiarze 5000, wektorów słów o długości 32,
+warstwy LSTM ze 100 jednostkami i jednego wyjścia z sigmoidem.
+Po 3 epokach dokładność na zbiorze testowym wyniosła
+\textbf{\ImdbAcc\,\%}, a strata \ImdbLoss{}.
+
+{\centering
+\includegraphics[width=0.72\linewidth]{imdb_histogram.png}\par}
+
+\clearpage
+\appendix
+\section{Kod i wyniki z notebooka}
+
+\subsection*{MNIST. Zadania 1a--1c}
+\includegraphics[width=\linewidth,height=0.84\textheight,keepaspectratio]{mnist_1a_1c.png}
+
+\clearpage
+\subsection*{MNIST. Zadanie 1d}
+\includegraphics[width=\linewidth,height=0.92\textheight,keepaspectratio]{mnist_1d.png}
+
+\clearpage
+\subsection*{IMDb. Zadania 2a--2b}
+\includegraphics[width=\linewidth,height=0.45\textheight,keepaspectratio]{imdb_2a_2b.png}
+
+\smallskip
+\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{imdb_recenzje.png}
+
+\clearpage
+\subsection*{IMDb. Zadania 2c--2d}
+\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{imdb_2c_2d.png}
+
+\clearpage
+\subsection*{IMDb. Zadania 2e--2f}
+\includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{imdb_2e_2f.png}
+\end{document}
