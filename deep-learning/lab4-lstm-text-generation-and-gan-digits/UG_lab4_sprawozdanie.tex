@@ -1,0 +1,119 @@
+% Kompilacja w katalogu lab4 za pomocą XeLaTeX lub Tectonic.
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{lmroman10-regular.otf}[BoldFont=lmroman10-bold.otf,ItalicFont=lmroman10-italic.otf,BoldItalicFont=lmroman10-bolditalic.otf]
+\setmonofont{lmmono10-regular.otf}
+\usepackage[polish]{babel}
+\usepackage[margin=20mm]{geometry}
+\usepackage{graphicx,booktabs}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{materialy_sprawozdania/}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\newcommand{\kod}[2]{\clearpage\subsection*{#1}\begin{center}\includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{#2}\end{center}}
+\begin{document}
+\begin{center}
+{\large Uczenie głębokie • Laboratorium 4\par}
+{\LARGE Generowanie tekstu i obrazów\par}
+Igor Józefowicz, 193257
+\end{center}
+\section{Generowanie tekstu za pomocą LSTM}
+\textbf{1a–1b. Przygotowanie danych.}
+Z serwisu Wolne Lektury pobrałem fragmenty trzech utworów po 60\,000 znaków.
+Zamieniłem litery na małe i zachowałem podział na wersy. W pierwszym tomie
+\href{https://wolnelektury.pl/media/book/txt/lalka-tom-pierwszy.txt}{\emph{Lalki}} Bolesława Prusa znalazłem 59 różnych znaków.
+Na podstawie 40 kolejnych znaków sieć miała przewidzieć następny.
+Przesuwałem okno o 3 znaki, co dało 19\,987 par wejście–wyjście.
+
+Ostatnie 10\% tekstu zostawiłem do walidacji. Po pominięciu okien przecinających
+granicę podziału zostało 17\,987 przykładów do treningu i 1987 do walidacji.
+
+\textbf{1c–1d. Trening i odczyt modelu.}
+Użyłem warstwy Embedding o wymiarze 32, LSTM z 256 komórkami i dropoutu 0,2.
+Każdy model trenowałem przez 20 epok z optymalizatorem Adam. Zapisywałem model
+z najmniejszą stratą walidacyjną. Po wczytaniu modelu dla \emph{Lalki} z 14. epoki
+uzyskałem ponownie 36,84\% poprawnych przewidywań. Przy generowaniu zawsze
+wybierałem najbardziej prawdopodobny znak.
+
+\textbf{1e. Porównanie gatunków.}
+Dla \href{https://wolnelektury.pl/media/book/txt/pan-tadeusz.txt}{\emph{Pana Tadeusza}} Adama Mickiewicza i
+\href{https://wolnelektury.pl/media/book/txt/zemsta.txt}{\emph{Zemsty}} Aleksandra Fredry zastosowałem te same ustawienia co dla prozy.
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Utwór & Znaki w słowniku & Najlepsza epoka & Trafność na walidacji\\
+\midrule
+Lalka & 59 & 14 & 36,84\%\\
+Pan Tadeusz & 47 & 14 & 32,71\%\\
+Zemsta & 48 & 12 & 42,88\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+Najłatwiej rozpoznać dramat. W próbce z \emph{Zemsty} pojawiają się Wacław,
+Cześnik i didaskalia między ukośnikami. W poezji po jednej linijce model
+generował same spacje, więc trudno tu mówić o rymach czy 13 sylabach w wersie.
+Wspólny słownik jest możliwy, jeśli obejmuje znaki z trzech utworów i przypisuje
+im te same numery. W samej \emph{Lalce} zabrakło choćby ukośnika.
+
+\textbf{1f. Zmiana parametrów dla \emph{Lalki}.}
+Za każdym razem zmieniałem jeden parametr i sprawdzałem wynik na tym samym fragmencie.
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+Wielkość partii & Dropout & Strata walidacyjna & Trafność na walidacji\\
+\midrule
+128 & 0,2 & 2,216 & 36,84\%\\
+64 & 0,2 & 2,217 & 35,93\%\\
+128 & 0,4 & 2,195 & \textbf{38,65\%}\\
+\bottomrule
+\end{tabular}
+\end{center}
+Mniejsza partia nie pomogła. Zwiększenie dropoutu poprawiło trafność o 1,81 pkt proc.,
+ale model nadal wpadał w pętlę i powtarzał „pan raczek”.
+\clearpage
+\section{Generowanie cyfr za pomocą GAN}
+\textbf{2a–2b. Zbiór MNIST.}
+Wczytałem 60\,000 obrazów treningowych i 10\,000 testowych. Każdy ma
+$28 \times 28$ pikseli i jeden kanał. Wartości pikseli podzieliłem przez 255,
+żeby mieściły się w przedziale od 0 do 1. Do treningu użyłem tylko obrazów
+ze zbioru treningowego. Etykiety cyfr posłużyły do podpisania przykładów.
+
+\begin{center}
+\includegraphics[width=0.34\linewidth]{mnist.png}\par
+\small Pierwsze 25 obrazów MNIST wraz z etykietami.
+\end{center}
+
+\textbf{2c. Pierwsze wyniki.}
+Generator tworzył obraz ze 100 losowych liczb. Dyskryminator w każdej partii
+dostawał 128 prawdziwych obrazów i 128 wygenerowanych. Po 5 epokach
+wczytałem zapisany generator i utworzyłem 25 obrazów.
+
+\begin{center}
+\begin{minipage}{0.46\linewidth}\centering
+\includegraphics[width=\linewidth]{gan5.png}\par
+\small Po 5 epokach
+\end{minipage}\hfill
+\begin{minipage}{0.46\linewidth}\centering
+\includegraphics[width=\linewidth]{gan15.png}\par
+\small Po 15 epokach
+\end{minipage}
+\end{center}
+Po 5 epokach obrazy częściowo przypominają MNIST. W trzecim rzędzie po lewej
+widać trójkę, ale w środku tego samego rzędu kreski są urwane i trudno
+rozpoznać cyfrę.
+
+\textbf{2d. Dłuższy trening.}
+Zwiększyłem liczbę epok z 5 do 15. Użyłem tych samych 25 wektorów wejściowych,
+więc można porównać obrazy w tych samych miejscach obu siatek.
+Po 15 epokach na środku siatki widać siódemkę, a w prawym górnym rogu wyraźniejszą ósemkę. Kreski częściej się łączą, chociaż część znaków nadal trudno odczytać. W tej próbie dłuższy trening pomógł.
+\clearpage
+\appendix
+\section{Kod i wyniki z notatnika}
+\subsection*{1a–1b. Przygotowanie przykładów i budowa modelu}
+\includegraphics[width=\linewidth,height=0.81\textheight,keepaspectratio]{1ab.png}
+\kod{1c–1d. Trening, wczytanie modelu i generowanie tekstu}{1cd.png}
+\kod{1e. Generowanie poezji i dramatu}{1e.png}
+\kod{1f. Porównanie wielkości partii i dropoutu}{1f.png}
+\kod{2a–2b. Dane MNIST i trening sieci GAN}{2ab.png}
+\kod{2c–2d. Wczytanie generatora i dalszy trening}{2cd.png}
+\end{document}
